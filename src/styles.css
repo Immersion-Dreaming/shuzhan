@@ -116,3 +116,5 @@ h1 { margin: 24px 0 12px; font-family: Georgia, "Songti SC", serif; font-weight:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; }
 }
+ .plan-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(62,91,73,.1); font-size: 14px; }
+ .plan-row .text-button { font-size: 12px; }

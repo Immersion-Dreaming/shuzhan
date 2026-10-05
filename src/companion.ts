@@ -116,6 +116,8 @@ function bindAction(button: HTMLButtonElement, action: CompanionAction | null, l
 }
 
 async function render(next: CompanionPresentation) {
+  orb.style.zoom = String(next.orbScale ?? 0.9);
+  document.querySelector("#companion-skip")!.classList.toggle("hidden", !next.dailyTask);
   presentation = next;
   for (const mode of ["idle", "working", "paused", "blink", "gaze", "exercise", "movement"]) {
     companion.classList.remove(`companion--${mode}`);
@@ -195,6 +197,7 @@ for (const button of [primary, secondary]) {
     if (action) void sendAction(action);
   });
 }
+document.querySelector("#companion-skip")!.addEventListener("click", () => void sendAction("skip-daily"));
 
 void listen<CompanionPresentation>("companion-state", ({ payload }) => {
   void render(payload);

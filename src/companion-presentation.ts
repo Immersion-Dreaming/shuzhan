@@ -1,4 +1,7 @@
-import type { CoordinatorSnapshot, Reminder } from "./core/wellness-coordinator";
+import type {
+  CoordinatorSnapshot,
+  Reminder,
+} from "./core/wellness-coordinator";
 import { createSessionPresentation } from "./session-presentation";
 
 export type CompanionAction =
@@ -7,6 +10,7 @@ export type CompanionAction =
   | "resume-work"
   | "complete-reminder"
   | "snooze-reminder"
+  | "skip-daily"
   | "open-main";
 
 export type CompanionMode =
@@ -19,6 +23,8 @@ export type CompanionMode =
   | "movement";
 
 export type CompanionPresentation = {
+  dailyTask?: boolean;
+  orbScale?: number;
   mode: CompanionMode;
   expanded: boolean;
   attentionCue?: "gentle-blink";
@@ -41,6 +47,19 @@ export function createCompanionPresentation({
   snapshot,
   reminder,
 }: CompanionInput): CompanionPresentation {
+  if (reminder?.kind === "daily-plan")
+    return {
+      mode: "exercise",
+      expanded: true,
+      dailyTask: true,
+      eyebrow: "今日计划",
+      title: reminder.title,
+      detail: reminder.description,
+      primaryAction: "complete-reminder",
+      primaryLabel: "已完成",
+      secondaryAction: "snooze-reminder",
+      secondaryLabel: "15 分钟后提醒",
+    };
   if (reminder?.kind === "movement-break") {
     return {
       mode: "movement",

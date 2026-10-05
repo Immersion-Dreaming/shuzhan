@@ -1,4 +1,5 @@
 export type Reminder =
+  | { kind: "daily-plan"; taskIds: string[]; title: string; description: string }
   | {
       kind: "gaze";
       durationSeconds: 20;

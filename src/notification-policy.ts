@@ -12,6 +12,13 @@ export function chooseReminderPresentation(
   windowFocused: boolean,
 ): ReminderPresentation {
   const surface = windowFocused ? "in-app" : "system";
+  if (reminder.kind === "daily-plan")
+    return {
+      surface,
+      urgency: "normal",
+      title: reminder.title,
+      body: reminder.description,
+    };
 
   if (reminder.kind === "blink") {
     return {

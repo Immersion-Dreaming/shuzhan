@@ -61,6 +61,7 @@ fn configure_companion_panel(window: &tauri::WebviewWindow) -> tauri::Result<()>
 
     let panel = window.to_panel::<CompanionPanel>()?;
     panel.set_floating_panel(true);
+    panel.set_has_shadow(false);
     panel.set_hides_on_deactivate(false);
     panel.set_released_when_closed(false);
     panel.set_level(companion_window_level());

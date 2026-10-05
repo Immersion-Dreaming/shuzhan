@@ -7,6 +7,7 @@
 * { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
 button { font: inherit; }
+.skip-plan { border: 0; background: transparent; color: #7a8980; padding: 6px 0 0; font-size: 10px; cursor: pointer; }
 .hidden { display: none !important; }
 
 .companion { width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: flex-end; padding: 7px; }
@@ -34,17 +35,16 @@ button { font: inherit; }
   height: 62px;
   flex: 0 0 auto;
   padding: 0;
-  border: 1px solid rgba(255,255,255,.9);
-  border-radius: 23px;
+  border: 1px solid rgba(83,119,99,.14);
+  border-radius: 28px;
   color: #234837;
   background:
-    radial-gradient(circle at 32% 24%, rgba(255,255,255,.92), transparent 31%),
-    linear-gradient(145deg, #e5f0e2, #bcd3c1);
-  box-shadow: 0 13px 28px rgba(45,74,59,.23), inset 0 1px 0 rgba(255,255,255,.8);
+    linear-gradient(145deg, #dce8d9, #c6d9c7);
+  box-shadow: 0 2px 5px rgba(45,74,59,.12);
   cursor: pointer;
   transition: transform .22s ease, filter .22s ease, background .25s ease;
 }
-.orb:hover { transform: translateY(-2px) scale(1.025); filter: saturate(1.08); }
+.orb:hover { filter: brightness(1.035); }
 .orb:active { transform: scale(.97); }
 .companion.is-expanded .orb { width: 66px; height: 66px; border-radius: 24px; align-self: center; margin: 0 3px 0 8px; }
 
