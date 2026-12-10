@@ -25,8 +25,20 @@ public static class ShuzhanWindows {
         }, IntPtr.Zero);
         return lines.ToString();
     }
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    public static extern IntPtr FindWindow(string className, string windowName);
+    public static IntPtr FindProcessWindow(uint expectedProcessId, string expectedTitle) {
+        IntPtr result = IntPtr.Zero;
+        EnumWindows((window, parameter) => {
+            uint processId;
+            GetWindowThreadProcessId(window, out processId);
+            if (processId != expectedProcessId) return true;
+            var title = new StringBuilder(512);
+            GetWindowText(window, title, title.Capacity);
+            if (title.ToString() != expectedTitle) return true;
+            result = window;
+            return false;
+        }, IntPtr.Zero);
+        return result;
+    }
     [DllImport("user32.dll")]
     public static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")]
@@ -44,8 +56,8 @@ try {
         Start-Sleep -Seconds 1
         $process.Refresh()
         if ($process.HasExited) { throw "Application exited during startup: $($process.ExitCode)" }
-        $main = [ShuzhanWindows]::FindWindow($null, '舒展 · 工作健康提醒')
-        $companion = [ShuzhanWindows]::FindWindow($null, '舒展精灵')
+        $main = [ShuzhanWindows]::FindProcessWindow([uint32]$process.Id, '舒展 · 工作健康提醒')
+        $companion = [ShuzhanWindows]::FindProcessWindow([uint32]$process.Id, '舒展精灵')
         if ($main -ne [IntPtr]::Zero -and $companion -ne [IntPtr]::Zero) { break }
     }
     if ($main -eq [IntPtr]::Zero -or $companion -eq [IntPtr]::Zero) { throw 'Main and companion windows must both be created.' }
