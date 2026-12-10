@@ -6,6 +6,25 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 public static class ShuzhanWindows {
+    public delegate bool EnumCallback(IntPtr window, IntPtr parameter);
+    [DllImport("user32.dll")]
+    public static extern bool EnumWindows(EnumCallback callback, IntPtr parameter);
+    [DllImport("user32.dll")]
+    public static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetWindowText(IntPtr window, StringBuilder title, int capacity);
+    public static string DescribeWindows() {
+        var lines = new StringBuilder();
+        EnumWindows((window, parameter) => {
+            uint processId;
+            GetWindowThreadProcessId(window, out processId);
+            var title = new StringBuilder(512);
+            GetWindowText(window, title, title.Capacity);
+            if (title.Length > 0) lines.AppendLine(processId + ": " + title);
+            return true;
+        }, IntPtr.Zero);
+        return lines.ToString();
+    }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern IntPtr FindWindow(string className, string windowName);
     [DllImport("user32.dll")]
@@ -14,7 +33,10 @@ public static class ShuzhanWindows {
     public static extern bool PostMessage(IntPtr window, uint message, IntPtr wparam, IntPtr lparam);
 }
 '@
-$process = Start-Process -FilePath $executable -PassThru
+$diagnostics = Join-Path $env:RUNNER_TEMP 'shuzhan-smoke'
+New-Item -ItemType Directory -Force $diagnostics | Out-Null
+$stderr = Join-Path $diagnostics 'stderr.txt'
+$process = Start-Process -FilePath $executable -PassThru -RedirectStandardError $stderr
 try {
     $main = [IntPtr]::Zero
     $companion = [IntPtr]::Zero
@@ -38,6 +60,10 @@ try {
     Start-Sleep -Seconds 2
     if (-not [ShuzhanWindows]::IsWindowVisible($main)) { throw 'Opening a second instance must restore the original main window.' }
     Write-Output 'PASS: startup, floating companion, close-to-tray, and single-instance restore.'
+} catch {
+    Write-Output ([ShuzhanWindows]::DescribeWindows())
+    if (Test-Path $stderr) { Get-Content $stderr | Write-Output }
+    throw
 } finally {
     $process.Refresh()
     if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }

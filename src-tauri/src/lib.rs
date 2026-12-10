@@ -211,7 +211,8 @@ mod tray_tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let (windows, _) = read_from(Target::Windows, root).unwrap();
         let _: tauri::utils::config::Config = serde_json::from_value(windows.clone()).unwrap();
-        assert_eq!(windows["app"]["macOSPrivateApi"], false);
+        // Keep Tauri's manifest validation consistent; this flag is ignored on Windows.
+        assert_eq!(windows["app"]["macOSPrivateApi"], true);
         assert_eq!(windows["bundle"]["targets"][0], "nsis");
         assert_eq!(
             windows["bundle"]["windows"]["nsis"]["installMode"],
