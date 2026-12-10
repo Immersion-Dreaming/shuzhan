@@ -218,6 +218,12 @@ mod tray_tests {
             "currentUser"
         );
         assert_eq!(windows["app"]["windows"][1]["alwaysOnTop"], true);
+        for window in windows["app"]["windows"].as_array().unwrap() {
+            assert_eq!(
+                window["additionalBrowserArgs"],
+                "--disable-background-timer-throttling"
+            );
+        }
         let (macos, _) = read_from(Target::MacOS, root).unwrap();
         assert_eq!(macos["app"]["macOSPrivateApi"], true);
         assert_eq!(macos["bundle"]["targets"], "all");

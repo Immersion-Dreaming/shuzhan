@@ -19,11 +19,13 @@
         "minWidth": 720,
         "minHeight": 600,
         "backgroundThrottling": "disabled",
+        "additionalBrowserArgs": "--disable-background-timer-throttling",
         "resizable": true,
         "fullscreen": false
       },
       {
         "label": "companion",
+        "additionalBrowserArgs": "--disable-background-timer-throttling",
         "title": "舒展精灵",
         "url": "companion.html",
         "width": 76,
