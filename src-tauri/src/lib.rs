@@ -35,7 +35,18 @@ fn is_companion_visible(app: tauri::AppHandle) -> bool {
 #[tauri::command]
 fn update_tray_status(app: tauri::AppHandle, title: Option<String>) {
     if let Some(tray) = app.tray_by_id("main") {
+        #[cfg(not(target_os = "windows"))]
         let _ = tray.set_title(title);
+        #[cfg(target_os = "windows")]
+        let _ = tray.set_tooltip(Some(tray_tooltip(title.as_deref())));
+    }
+}
+
+#[cfg(any(test, target_os = "windows"))]
+fn tray_tooltip(title: Option<&str>) -> String {
+    match title.filter(|value| !value.trim().is_empty()) {
+        Some(title) => format!("舒展 · {title}"),
+        None => "舒展 · 工作健康提醒".to_string(),
     }
 }
 
@@ -75,11 +86,14 @@ fn configure_companion_panel(window: &tauri::WebviewWindow) -> tauri::Result<()>
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+    let builder =
+        tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main_window(app.clone());
-        }))
-        .plugin(tauri_nspanel::init())
+        }));
+    #[cfg(target_os = "macos")]
+    let builder = builder.plugin(tauri_nspanel::init());
+
+    builder
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             update_tray_status,
@@ -94,6 +108,14 @@ pub fn run() {
                 if let Some(companion) = app.get_webview_window("companion") {
                     configure_companion_panel(&companion)?;
                 }
+            }
+
+            #[cfg(target_os = "windows")]
+            if let Some(companion) = app.get_webview_window("companion") {
+                companion.set_always_on_top(true)?;
+                companion.set_skip_taskbar(true)?;
+                companion.set_shadow(false)?;
+                companion.set_focusable(false)?;
             }
 
             if cfg!(debug_assertions) {
@@ -159,6 +181,7 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
+            #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen {
                 has_visible_windows: false,
                 ..
@@ -166,7 +189,39 @@ pub fn run() {
             {
                 show_main_window(app.clone());
             }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
         });
+}
+
+#[cfg(test)]
+mod tray_tests {
+    use super::tray_tooltip;
+
+    #[test]
+    fn tooltip_includes_the_shared_countdown_or_a_default_label() {
+        assert_eq!(tray_tooltip(Some("远眺 16m")), "舒展 · 远眺 16m");
+        assert_eq!(tray_tooltip(None), "舒展 · 工作健康提醒");
+        assert_eq!(tray_tooltip(Some(" ")), "舒展 · 工作健康提醒");
+    }
+
+    #[test]
+    fn windows_config_merges_without_changing_the_macos_bundle() {
+        use tauri::utils::{config::parse::read_from, platform::Target};
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let (windows, _) = read_from(Target::Windows, root).unwrap();
+        let _: tauri::utils::config::Config = serde_json::from_value(windows.clone()).unwrap();
+        assert_eq!(windows["app"]["macOSPrivateApi"], false);
+        assert_eq!(windows["bundle"]["targets"][0], "nsis");
+        assert_eq!(
+            windows["bundle"]["windows"]["nsis"]["installMode"],
+            "currentUser"
+        );
+        assert_eq!(windows["app"]["windows"][1]["alwaysOnTop"], true);
+        let (macos, _) = read_from(Target::MacOS, root).unwrap();
+        assert_eq!(macos["app"]["macOSPrivateApi"], true);
+        assert_eq!(macos["bundle"]["targets"], "all");
+    }
 }
 
 #[cfg(all(test, target_os = "macos"))]

@@ -1,0 +1,64 @@
+name: Windows installer
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md']
+  pull_request:
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --lib --locked
+      - run: pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Check installed application lifecycle
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+          if ($installer.Count -ne 1) { throw 'Expected exactly one Windows installer.' }
+          $installDirectory = Join-Path $env:RUNNER_TEMP 'ShuzhanSmoke'
+          $install = Start-Process $installer.FullName -ArgumentList '/S', "/D=$installDirectory" -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "Installer failed: $($install.ExitCode)" }
+          $application = Get-ChildItem $installDirectory -Filter *.exe | Where-Object Name -NotMatch 'uninstall'
+          if ($application.Count -ne 1) { throw 'Expected one installed application executable.' }
+          ./scripts/windows-smoke.ps1 -ExecutablePath $application.FullName
+      - name: Prepare installer checksum
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+          if ($installer.Count -ne 1) { throw 'Expected exactly one Windows installer.' }
+          New-Item -ItemType Directory -Force outputs/windows | Out-Null
+          Copy-Item $installer.FullName outputs/windows/
+          $hash = Get-FileHash $installer.FullName -Algorithm SHA256
+          "$($hash.Hash.ToLower())  $($installer.Name)" | Set-Content outputs/windows/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shuzhan-Windows-x64
+          path: outputs/windows/
+          if-no-files-found: error
+          retention-days: 90

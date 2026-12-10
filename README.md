@@ -1,6 +1,6 @@
 # 舒展
 
-一个只在工作会话中运行的 macOS 健康提醒工具。它会协调远眺、轻量眨眼提醒、早中晚微运动，以及连续久坐后的起身走动提醒。主窗口关闭后，悬浮精灵和菜单栏会继续陪伴提醒。
+一个支持 macOS 和 Windows 的工作健康提醒工具。它会协调远眺、轻量眨眼提醒、每日提踵与提肛、手腕护理，以及连续久坐后的起身走动提醒。主窗口关闭后，悬浮精灵和系统托盘会继续陪伴提醒。
 
 ## 当前功能
 
@@ -32,6 +32,26 @@
 - 支持浏览器预览和 Tauri 桌面应用
 
 ## 开发
+
+### Windows 使用与打包
+
+支持 Windows 10/11 x64。安装 `*-setup.exe`，按中文安装向导完成安装。安装器内置 WebView2 引导程序；电脑缺少 WebView2 时，需要联网下载运行时。
+
+点击“开始工作”后可以关闭主窗口；右下角系统托盘（可能在上箭头收纳区）可打开主界面、暂停、结束工作、隐藏精灵或退出。托盘悬停提示显示最近提醒的倒计时。悬浮精灵在普通窗口上方显示，支持拖动和提醒确认；独占全屏游戏及 Windows 安全桌面不保证显示。
+
+Windows 与 macOS 使用相同的本地记录格式，但不同电脑之间不会自动同步。
+
+本地开发需要 Node.js 22、pnpm 9、Rust、Visual Studio C++ Build Tools（桌面 C++ 开发）和 WebView2。然后运行下方开发命令。生成 Windows 安装包：
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm test
+pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis
+```
+
+安装包位于 `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/`。Windows 会自动合并 `src-tauri/tauri.windows.conf.json`，macOS 原有打包方式不受影响。
+
+GitHub Actions 的 **Windows installer** 工作流也会在推送到 main 后自动测试、构建安装包，并检查原生启动、精灵窗口、关闭主窗口后后台运行及单实例恢复。成功运行后在 Artifacts 下载 **Shuzhan-Windows-x64**，内含安装器及 SHA-256 校验值。也可在 Actions 页面选择 Run workflow 手动构建。当前安装包尚未购买 Windows 代码签名证书，系统可能显示未知发布者提示。
 
 ```bash
 pnpm install

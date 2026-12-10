@@ -4,4 +4,5 @@ dist/
 src-tauri/target/
 work/
 outputs/*.dmg
+outputs/windows/
 *.log
